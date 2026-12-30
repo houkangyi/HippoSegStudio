@@ -1,0 +1,941 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三维脑影像视图 · HippoSeg Studio</title>
+<style>
+  :root{
+    --bg:#080d14; --panel:#0f1724; --panel2:#121c2b; --line:#1f2c3e; --line2:#2a3a50;
+    --txt:#dce7f4; --muted:#8497ae; --dim:#60758d;
+    --cyan:#39c2d3; --red:#e5484d; --blue:#3b9bf2; --amber:#e7b25a; --green:#44b78b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",Arial,sans-serif;font-size:13px}
+  #app{display:flex;flex-direction:column;height:100%}
+  /* ---------- 顶栏 ---------- */
+  #topbar{flex:0 0 auto;display:flex;align-items:center;gap:10px;padding:8px 14px;background:linear-gradient(180deg,#111b2a,#0c1420);
+    border-bottom:1px solid var(--line);flex-wrap:wrap}
+  #topbar .title{display:flex;align-items:baseline;gap:8px;margin-right:6px;white-space:nowrap}
+  #topbar .title b{font-size:14px;letter-spacing:.5px;font-weight:600}
+  #topbar .title span{font-size:11px;color:var(--dim)}
+  .seg{display:inline-flex;background:#0a121e;border:1px solid var(--line);border-radius:8px;padding:2px;gap:2px}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:5px 10px;border-radius:6px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .seg button:hover{color:var(--txt);background:#162233}
+  .seg button.on{background:#1b3a4d;color:#dff7fb;box-shadow:inset 0 0 0 1px #2b6b7c}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .btn{border:1px solid var(--line2);background:#142031;color:var(--txt);border-radius:7px;padding:5px 10px;font-size:12px;cursor:pointer;white-space:nowrap}
+  .btn:hover{background:#1b2b40;border-color:#39506b}
+  .btn.on{background:#164257;border-color:#2f8196;color:#e4fbff}
+  /* ---------- 主体 ---------- */
+  #main{flex:1 1 auto;min-height:0;display:flex;gap:8px;padding:8px}
+  #views{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:8px}
+  .view{position:relative;min-width:0;min-height:0;background:#060a11;border:1px solid var(--line);border-radius:10px;overflow:hidden;display:flex;flex-direction:column}
+  .vhead{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:5px 10px;background:rgba(14,22,34,.92);border-bottom:1px solid var(--line);font-size:12px;user-select:none}
+  .vhead .vt{font-weight:600;color:#cfe0f2}
+  .vhead .vt em{font-style:normal;color:var(--dim);font-weight:400;font-size:11px;margin-left:3px}
+  .vhead .vidx{margin-left:auto;color:var(--cyan);font-variant-numeric:tabular-nums;font-size:11.5px}
+  .vhead .tag{font-size:10.5px;color:var(--dim);border:1px solid var(--line);border-radius:4px;padding:1px 5px}
+  .vbody{position:relative;flex:1 1 auto;min-height:0;background:#04070c}
+  .vbody canvas{display:block;width:100%;height:100%;cursor:crosshair;outline:none}
+  .vfoot{flex:0 0 auto;display:flex;align-items:center;gap:8px;padding:3px 9px 5px;background:#0a111b;border-top:1px solid var(--line)}
+  .vfoot input[type=range]{flex:1 1 auto;height:14px;accent-color:var(--cyan);cursor:pointer}
+  .vfoot .step{color:var(--dim);font-size:11px;font-variant-numeric:tabular-nums;min-width:42px;text-align:right}
+  /* 切片方向标识 */
+  .dir{position:absolute;font-size:11px;font-weight:700;color:#6fd7e6;background:rgba(5,10,16,.62);
+    padding:1px 5px;border-radius:4px;pointer-events:none;letter-spacing:.5px;border:1px solid rgba(57,194,211,.22)}
+  .dir.top{top:6px;left:50%;transform:translateX(-50%)}
+  .dir.bottom{bottom:6px;left:50%;transform:translateX(-50%)}
+  .dir.left{left:6px;top:50%;transform:translateY(-50%)}
+  .dir.right{right:6px;top:50%;transform:translateY(-50%)}
+  .dir sub{font-size:8.5px;font-weight:400;color:#5fa6b5;vertical-align:baseline}
+  /* 3D 视口 */
+  #view3d{grid-column:2;grid-row:2}
+  #stage{position:relative;flex:1 1 auto;min-height:0;background:radial-gradient(ellipse at 50% 42%,#162436 0%,#0b121c 55%,#05080d 100%)}
+  #stage canvas{display:block;width:100%;height:100%;outline:none}
+  #loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+    padding:16px;text-align:center;color:#9db3cb;font-size:12px;line-height:1.7;background:rgba(5,9,15,.72);z-index:5}
+  .spinner{width:26px;height:26px;border-radius:50%;border:2px solid #1e3448;border-top-color:var(--cyan);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #viewBtns{position:absolute;right:8px;top:8px;display:flex;flex-direction:column;gap:4px;z-index:4}
+  #viewBtns button{border:1px solid #263a50;background:rgba(11,19,30,.82);color:#b9cde3;border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;backdrop-filter:blur(4px)}
+  #viewBtns button:hover{background:#1a2c40;color:#fff}
+  #view3d .hint{position:absolute;left:50%;bottom:7px;transform:translateX(-50%);font-size:10.5px;color:#7f96ae;
+    background:rgba(6,11,18,.72);padding:2px 9px;border-radius:10px;pointer-events:none;white-space:nowrap;z-index:3}
+  #selTag{position:absolute;left:8px;top:8px;z-index:4;display:none;align-items:center;gap:5px;font-size:11px;
+    background:rgba(10,18,28,.85);border:1px solid #2c4258;border-radius:6px;padding:3px 8px;color:#dbe8f5}
+  #selTag i{width:8px;height:8px;border-radius:50%;display:inline-block}
+  /* ---------- 右侧栏 ---------- */
+  #side{flex:0 0 248px;width:248px;min-height:0;display:flex;flex-direction:column;gap:8px;overflow-y:auto;scrollbar-width:thin}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 11px}
+  .panel h3{margin:0 0 8px;font-size:12.5px;font-weight:600;color:#cfe0f2;display:flex;align-items:center;gap:6px}
+  .panel h3 .sub{font-size:10.5px;color:var(--dim);font-weight:400;margin-left:auto}
+  .metric{border:1px solid var(--line);border-radius:8px;padding:7px 9px;margin-bottom:6px;background:var(--panel2);cursor:pointer;
+    transition:border-color .15s,background .15s;position:relative}
+  .metric:hover{border-color:#33506b;background:#152235}
+  .metric.active{border-color:#3b8b9e;background:#10252f;box-shadow:0 0 0 1px rgba(57,194,211,.25) inset}
+  .metric .mh{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#dbe7f3}
+  .metric .mh i{width:9px;height:9px;border-radius:2px;display:inline-block}
+  .metric .mh .vol{margin-left:auto;font-size:15px;font-weight:700;font-variant-numeric:tabular-nums}
+  .metric .vol small{font-size:10px;font-weight:400;color:var(--muted);margin-left:2px}
+  .metric .mstats{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:4px;font-size:10.5px;color:var(--muted)}
+  .metric .mstats b{color:#b9cde0;font-weight:500;font-variant-numeric:tabular-nums}
+  .summary{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px;margin-top:7px;padding-top:7px;border-top:1px dashed var(--line)}
+  .summary div{font-size:11px;color:var(--muted);display:flex;flex-direction:column;gap:1px}
+  .summary b{font-size:12.5px;color:#e6f1fb;font-variant-numeric:tabular-nums}
+  .note{font-size:10.5px;line-height:1.65;color:var(--dim);margin:7px 0 0}
+  .ctl label.sld{display:flex;align-items:center;gap:8px;font-size:11.5px;color:#b9c9db;margin:7px 0}
+  .ctl label.sld span{min-width:52px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums;font-size:10.5px}
+  .ctl input[type=range]{flex:1;min-width:0;height:14px;accent-color:var(--cyan)}
+  .checks{display:grid;grid-template-columns:1fr 1fr;gap:4px 6px;margin-top:7px}
+  .checks label{display:flex;align-items:center;gap:5px;font-size:11.5px;color:#b9c9db;cursor:pointer;user-select:none}
+  .checks input{accent-color:var(--teal,#39c2d3)}
+  .swatch{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:1px}
+  .info .kv{font-size:10.5px;color:var(--muted);margin:4px 0;line-height:1.55}
+  .info .kv b{color:#b9cde0;font-weight:500}
+  .badge{font-size:10px;padding:1px 6px;border-radius:4px;border:1px solid var(--line2);color:var(--muted);margin-left:6px;font-weight:400}
+  .badge.ok{color:#8fe0c4;border-color:#245347;background:#0e2a24}
+  .badge.warn{color:#e9c27a;border-color:#5a4626;background:#2a2012}
+  /* 状态栏 */
+  #statusbar{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:4px 14px;background:#0a111b;border-top:1px solid var(--line);
+    font-size:10.5px;color:var(--dim);white-space:nowrap;overflow:hidden}
+  #statusbar b{color:#9fb4c9;font-weight:500}
+  #statusbar .sp{margin-left:auto}
+  @media (max-width:980px){
+    #views{grid-template-columns:1fr 1fr}
+    #side{flex-basis:220px;width:220px}
+  }
+  @media (max-width:760px){
+    #main{flex-direction:column}
+    #views{grid-template-rows:repeat(4,minmax(180px,1fr));}
+    #side{flex:0 0 auto;width:auto;flex-direction:row;overflow-x:auto}
+    .panel{min-width:220px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="title"><b>三维脑影像交互视图</b><span>HippoSeg Studio · 3D</span></div>
+    <div class="seg" id="modeSeg">
+      <button data-mode="full" title="不透明完整大脑">完整大脑</button>
+      <button data-mode="semi" class="on" title="半透明大脑 + 双侧海马">半透明大脑</button>
+      <button data-mode="hipp" title="隐藏大脑，仅显示双侧海马">双侧海马</button>
+    </div>
+    <div class="tb-right">
+      <button class="btn" id="rotBtn" title="自动旋转">自动旋转</button>
+      <button class="btn" id="fsBtn" title="全屏查看">全屏</button>
+    </div>
+  </header>
+
+  <div id="main">
+    <section id="views">
+      <div class="view" data-plane="axial">
+        <div class="vhead"><span class="vt">轴状位<em>Axial</em></span><span class="tag">R→L · A→P</span><span class="vidx" id="idxAxial">—</span></div>
+        <div class="vbody"><canvas id="cvAxial"></canvas>
+          <span class="dir top" data-dir="top">A</span><span class="dir bottom" data-dir="bottom">P</span>
+          <span class="dir left" data-dir="left">R</span><span class="dir right" data-dir="right">L</span>
+        </div>
+        <div class="vfoot"><input type="range" id="rngAxial" min="0" max="100" value="0"><span class="step" id="stpAxial">—</span></div>
+      </div>
+      <div class="view" data-plane="coronal">
+        <div class="vhead"><span class="vt">冠状位<em>Coronal</em></span><span class="tag">R→L · S→I</span><span class="vidx" id="idxCoronal">—</span></div>
+        <div class="vbody"><canvas id="cvCoronal"></canvas>
+          <span class="dir top" data-dir="top">S</span><span class="dir bottom" data-dir="bottom">I</span>
+          <span class="dir left" data-dir="left">R</span><span class="dir right" data-dir="right">L</span>
+        </div>
+        <div class="vfoot"><input type="range" id="rngCoronal" min="0" max="100" value="0"><span class="step" id="stpCoronal">—</span></div>
+      </div>
+      <div class="view" data-plane="sagittal">
+        <div class="vhead"><span class="vt">矢状位<em>Sagittal</em></span><span class="tag">A→P · S→I</span><span class="vidx" id="idxSagittal">—</span></div>
+        <div class="vbody"><canvas id="cvSagittal"></canvas>
+          <span class="dir top" data-dir="top">S</span><span class="dir bottom" data-dir="bottom">I</span>
+          <span class="dir left" data-dir="left">A</span><span class="dir right" data-dir="right">P</span>
+        </div>
+        <div class="vfoot"><input type="range" id="rngSagittal" min="0" max="100" value="0"><span class="step" id="stpSagittal">—</span></div>
+      </div>
+
+      <div class="view" id="view3d">
+        <div class="vhead"><span class="vt">三维模型<em>3D Surface</em></span><span class="tag" id="meshBadge">加载中…</span></div>
+        <div id="stage">
+          <div id="loading"><div class="spinner"></div><div id="loadingText">正在准备三维模型…</div></div>
+          <div id="selTag"><i></i><span id="selTagTxt"></span></div>
+          <div id="viewBtns">
+            <button data-view="anterior" title="前视（从正前方观察）">前视</button>
+            <button data-view="posterior" title="后视">后视</button>
+            <button data-view="left" title="左侧视">左视</button>
+            <button data-view="right" title="右侧视">右视</button>
+            <button data-view="superior" title="俯视（由头侧向下）">俯视</button>
+            <button data-view="reset" title="恢复默认斜位视角">复位</button>
+          </div>
+          <div class="hint">左键旋转 · 滚轮缩放 · 右键平移 · 点击海马体高亮</div>
+        </div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <section class="panel metrics">
+        <h3>形态量化指标 <span class="sub" id="metricSub">原始掩膜 · 0.8 mm</span></h3>
+        <div class="metric" data-side="left" id="mLeft">
+          <div class="mh"><i style="background:#e5484d"></i>左海马 <span style="font-weight:400;color:var(--dim);font-size:10.5px">L</span><span class="vol" id="volLeft">—</span></div>
+          <div class="mstats">
+            <span>体素数 <b id="voxLeft">—</b></span><span>表面积 mm² <b id="areaLeft">—</b></span>
+            <span>体积 mm³ <b id="mm3Left">—</b></span><span>轴长 mm <b id="extLeft">—</b></span>
+          </div>
+        </div>
+        <div class="metric" data-side="right" id="mRight">
+          <div class="mh"><i style="background:#3b9bf2"></i>右海马 <span style="font-weight:400;color:var(--dim);font-size:10.5px">R</span><span class="vol" id="volRight">—</span></div>
+          <div class="mstats">
+            <span>体素数 <b id="voxRight">—</b></span><span>表面积 mm² <b id="areaRight">—</b></span>
+            <span>体积 mm³ <b id="mm3Right">—</b></span><span>轴长 mm <b id="extRight">—</b></span>
+          </div>
+        </div>
+        <div class="summary">
+          <div>双侧总体积 <b id="volTotal">—</b></div>
+          <div>左右体积比 <b id="ratioLR">—</b></div>
+          <div>不对称指数 <b id="asymIdx">—</b></div>
+          <div>体素间距 <b id="spacingTxt">—</b></div>
+        </div>
+        <p class="note">点击卡片或三维模型中的海马体可高亮对应结构。体积 = 原始掩膜体素数 × 体素体积（mm³），表面积由暴露体素面计数得到；量化不依赖三维网格。</p>
+      </section>
+
+      <section class="panel controls">
+        <h3>显示控制</h3>
+        <div class="ctl">
+          <label class="sld">大脑透明度<input type="range" id="brainAlpha" min="0" max="100" value="42"><span id="brainAlphaVal">42%</span></label>
+          <label class="sld">掩膜透明度<input type="range" id="maskAlpha" min="0" max="100" value="55"><span id="maskAlphaVal">55%</span></label>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" id="ckBrain" checked><span class="swatch" style="background:#b9c2cd"></span>大脑</label>
+          <label><input type="checkbox" id="ckLeft" checked><span class="swatch" style="background:#e5484d"></span>左海马</label>
+          <label><input type="checkbox" id="ckRight" checked><span class="swatch" style="background:#3b9bf2"></span>右海马</label>
+          <label><input type="checkbox" id="ckHead"><span class="swatch" style="background:#e2c2a0"></span>头皮外壳</label>
+          <label title="切片上的海马掩膜叠加"><input type="checkbox" id="ckOverlay" checked>掩膜叠加</label>
+          <label title="三视图十字定位线"><input type="checkbox" id="ckCross" checked>十字定位线</label>
+        </div>
+      </section>
+
+      <section class="panel info">
+        <h3>模型说明</h3>
+        <p class="kv" id="meshNote">三维脑表面由受试者原始 T1 影像重建，仅在首次查看该病例时生成并缓存。</p>
+        <p class="kv" id="meshStats"></p>
+        <p class="kv">坐标：RAS 统一物理空间（0.8 mm）<br>X=左(+) · Y=上(+) · Z=前(+) · 右手系</p>
+      </section>
+    </aside>
+  </div>
+
+  <footer id="statusbar">
+    <span><b>切片</b> 点击/滚轮切换层面，点击图像联动十字线</span>
+    <span><b>三维</b> 左键旋转 · 滚轮缩放 · 右键平移 · 点击海马高亮</span>
+    <span class="sp" id="coordTxt">体素 —</span>
+  </footer>
+</div>
+
+<script src="/static/vendor/three.min.js"></script>
+<script src="/static/vendor/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+/* ====================== 参数与状态 ====================== */
+const qs = new URLSearchParams(location.search);
+const meshUrl = qs.get('mesh') || '';
+let caseId = qs.get('case') || '';
+if (!caseId && meshUrl) { const m = meshUrl.match(/\/cases\/(\d+)\//); if (m) caseId = m[1]; }
+const CN = { axial:'轴状位', coronal:'冠状位', sagittal:'矢状位' };
+const PLANE_AXIS = { axial: 2, coronal: 1, sagittal: 0 };   // RAS 数组轴：S/A/R
+const state = {
+  shape: [256,256,256], focus: [128,128,128],
+  idx: { axial: 0, coronal: 0, sagittal: 0 },
+  mode: 'semi', brainOpacity: 0.42, maskOpacity: 0.55,
+  showBrain: true, showLeft: true, showRight: true, showHead: false,
+  showMask: true, showCross: true,
+  selected: null, autoRotate: false
+};
+const views = {};
+const images = {};
+let infoLoaded = false, meshReady = false;
+
+/* ====================== 切片视图 ====================== */
+function setupViews(){
+  document.querySelectorAll('.view[data-plane]').forEach(el => {
+    const plane = el.dataset.plane;
+    const cv = el.querySelector('canvas');
+    const v = views[plane] = {
+      el, cv, ctx: cv.getContext('2d'),
+      range: document.getElementById('rng' + cap(plane)),
+      step: document.getElementById('stp' + cap(plane)),
+      idxEl: document.getElementById('idx' + cap(plane)),
+      baseImg: null, maskImg: null, busy: false, pending: null,
+      transform: null
+    };
+    v.range.addEventListener('input', () => { requestSlice(plane, +v.range.value); });
+    cv.addEventListener('click', ev => onSliceClick(plane, ev));
+    cv.addEventListener('wheel', ev => {
+      ev.preventDefault();
+      const d = ev.deltaY > 0 ? 1 : -1;
+      requestSlice(plane, state.idx[plane] + d);
+    }, { passive:false });
+    if (window.ResizeObserver) new ResizeObserver(() => drawPlane(plane)).observe(cv.parentElement);
+  });
+  window.addEventListener('resize', () => { drawAllPlanes(); resizeRenderer(); });
+}
+function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
+function maxIdx(plane){ return Math.max(0, state.shape[PLANE_AXIS[plane]] - 1); }
+function clampIdx(plane, i){ return Math.max(0, Math.min(maxIdx(plane), Math.round(i))); }
+
+function imgUrl(plane, idx, mode){
+  return `/api/cases/${caseId}/slice?plane=${plane}&index=${idx}&mode=${mode}`;
+}
+function loadImage(src){
+  return new Promise((resolve, reject) => {
+    const im = new Image();
+    im.onload = () => resolve(im);
+    im.onerror = () => reject(new Error('slice load failed: ' + src));
+    im.src = src;
+  });
+}
+function requestSlice(plane, index, force){
+  if (!infoLoaded) return;
+  const v = views[plane];
+  const idx = clampIdx(plane, index);
+  state.idx[plane] = idx;
+  v.range.max = maxIdx(plane);
+  v.range.value = idx;
+  v.idxEl.textContent = `${CN[plane].slice(0,2)} #${idx}`;
+  v.step.textContent = `${idx} / ${maxIdx(plane)}`;
+  updateCoordText();
+  if (!force && v.baseImg && v.curIdx === idx) { drawPlane(plane); return; }
+  v.pending = idx;
+  if (v.busy) return;
+  pumpView(plane);
+}
+function pumpView(plane){
+  const v = views[plane];
+  if (v.pending === null) { v.busy = false; return; }
+  const idx = v.pending; v.pending = null; v.busy = true;
+  Promise.all([loadImage(imgUrl(plane, idx, 'gray')), loadImage(imgUrl(plane, idx, 'mask'))])
+    .then(([b, m]) => {
+      v.baseImg = b; v.maskImg = m; v.curIdx = idx;
+      drawPlane(plane);
+      if (v.pending !== null) pumpView(plane); else v.busy = false;
+    }).catch(() => {
+      v.busy = false;
+      if (v.pending !== null) pumpView(plane);
+    });
+}
+
+function drawPlane(plane){
+  const v = views[plane];
+  if (!v) return;
+  const cv = v.cv, ctx = v.ctx;
+  const rect = cv.getBoundingClientRect();
+  if (rect.width < 2 || rect.height < 2) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const W = Math.round(rect.width * dpr), H = Math.round(rect.height * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#04070c'; ctx.fillRect(0, 0, W, H);
+  if (!v.baseImg) return;
+  const pw = v.baseImg.naturalWidth, ph = v.baseImg.naturalHeight;
+  const pad = 3 * dpr;
+  const sc = Math.min((W - pad * 2) / pw, (H - pad * 2) / ph);
+  const dw = pw * sc, dh = ph * sc;
+  const ox = (W - dw) / 2, oy = (H - dh) / 2;
+  v.transform = { ox, oy, dw, dh, pw, ph };
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(v.baseImg, ox, oy, dw, dh);
+  if (state.showMask && v.maskImg && state.maskOpacity > 0.001) {
+    ctx.globalAlpha = state.maskOpacity;
+    ctx.drawImage(v.maskImg, ox, oy, dw, dh);
+    ctx.globalAlpha = 1;
+  }
+  // 选中侧高亮描边（在掩膜层重绘时用合成增强）
+  if (state.showCross) drawCrosshair(ctx, plane, v.transform, dpr);
+  // 细边框
+  ctx.strokeStyle = 'rgba(80,110,140,.35)'; ctx.lineWidth = 1;
+  ctx.strokeRect(ox + .5, oy + .5, dw - 1, dh - 1);
+}
+function crosshairPos(plane){
+  const [R, A, S] = state.shape;
+  const r = state.idx.sagittal, a = state.idx.coronal, s = state.idx.axial;
+  if (plane === 'axial') return { col: (R - 1 - r) + 0.5, row: (A - 1 - a) + 0.5, pw: R, ph: A };
+  if (plane === 'coronal') return { col: (R - 1 - r) + 0.5, row: (S - 1 - s) + 0.5, pw: R, ph: S };
+  return { col: (A - 1 - a) + 0.5, row: (S - 1 - s) + 0.5, pw: A, ph: S };
+}
+function drawCrosshair(ctx, plane, t, dpr){
+  const p = crosshairPos(plane);
+  if (p.col < 0 || p.col > p.pw || p.row < 0 || p.row > p.ph) return;
+  const x = t.ox + p.col / p.pw * t.dw;
+  const y = t.oy + p.row / p.ph * t.dh;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(55,205,220,.78)';
+  ctx.lineWidth = Math.max(1, dpr);
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(t.ox, y); ctx.lineTo(t.ox + t.dw, y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x, t.oy); ctx.lineTo(x, t.oy + t.dh); ctx.stroke();
+  ctx.strokeStyle = 'rgba(5,10,16,.75)'; ctx.lineWidth = Math.max(1, dpr);
+  ctx.beginPath(); ctx.arc(x, y, 3.2 * dpr, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(230,248,252,.9)'; ctx.lineWidth = Math.max(1, dpr);
+  ctx.beginPath(); ctx.arc(x, y, 3.2 * dpr, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+}
+function drawAllPlanes(){ ['axial','coronal','sagittal'].forEach(drawPlane); }
+
+function onSliceClick(plane, ev){
+  const v = views[plane]; if (!v.transform || !infoLoaded) return;
+  const t = v.transform;
+  const rect = v.cv.getBoundingClientRect();
+  const x = (ev.clientX - rect.left) * (v.cv.width / rect.width);
+  const y = (ev.clientY - rect.top) * (v.cv.height / rect.height);
+  const col = Math.floor((x - t.ox) / t.dw * t.pw);
+  const row = Math.floor((y - t.oy) / t.dh * t.ph);
+  if (col < 0 || col >= t.pw || row < 0 || row >= t.ph) return;
+  const [R, A, S] = state.shape;
+  let r = state.idx.sagittal, a = state.idx.coronal, s = state.idx.axial;
+  if (plane === 'axial') { r = R - 1 - col; a = A - 1 - row; }
+  else if (plane === 'coronal') { r = R - 1 - col; s = S - 1 - row; }
+  else { a = A - 1 - col; s = S - 1 - row; }
+  setVoxel(r, a, s);
+}
+function setVoxel(r, a, s){
+  const targets = { sagittal: r, coronal: a, axial: s };
+  ['sagittal','coronal','axial'].forEach(p => {
+    const idx = clampIdx(p, targets[p]);
+    if (idx !== state.idx[p] || !views[p].baseImg) requestSlice(p, idx);
+    else { views[p].range.value = idx; views[p].idxEl.textContent = `${CN[p].slice(0,2)} #${idx}`; views[p].step.textContent = `${idx} / ${maxIdx(p)}`; }
+  });
+  updateCoordText();
+  drawAllPlanes();
+}
+function updateCoordText(){
+  const el = document.getElementById('coordTxt');
+  if (el) el.textContent = `体素 R=${state.idx.sagittal} · A=${state.idx.coronal} · S=${state.idx.axial}`;
+}
+
+/* ====================== 指标面板 ====================== */
+function fmt(v, d){ return (v === null || v === undefined || isNaN(Number(v))) ? '—' : Number(v).toFixed(d); }
+function renderMetrics(m){
+  if (!m || !m.left || !m.right){
+    document.getElementById('metricSub').textContent = '暂无量测数据';
+    return;
+  }
+  const L = m.left, Rr = m.right;
+  document.getElementById('volLeft').innerHTML = `${fmt(L.volume_ml, 3)}<small>mL</small>`;
+  document.getElementById('volRight').innerHTML = `${fmt(Rr.volume_ml, 3)}<small>mL</small>`;
+  document.getElementById('voxLeft').textContent = L.voxel_count ?? '—';
+  document.getElementById('voxRight').textContent = Rr.voxel_count ?? '—';
+  document.getElementById('areaLeft').textContent = fmt(L.surface_area_mm2, 1);
+  document.getElementById('areaRight').textContent = fmt(Rr.surface_area_mm2, 1);
+  document.getElementById('mm3Left').textContent = fmt(L.volume_mm3, 1);
+  document.getElementById('mm3Right').textContent = fmt(Rr.volume_mm3, 1);
+  const extL = `${fmt(L.extent_x_mm,1)}×${fmt(L.extent_y_mm,1)}×${fmt(L.extent_z_mm,1)}`;
+  const extR = `${fmt(Rr.extent_x_mm,1)}×${fmt(Rr.extent_y_mm,1)}×${fmt(Rr.extent_z_mm,1)}`;
+  document.getElementById('extLeft').textContent = extL;
+  document.getElementById('extRight').textContent = extR;
+  document.getElementById('volTotal').textContent = fmt(m.total_volume_ml, 4) + ' mL';
+  document.getElementById('ratioLR').textContent = fmt(m.left_right_ratio, 4);
+  const asym = Number(m.asymmetry_index);
+  document.getElementById('asymIdx').textContent = isNaN(asym) ? '—' : `${asym.toFixed(4)}（${(asym * 100).toFixed(2)}%）`;
+  const sp = (m.spacing_mm || []).map(v => fmt(v, 1)).join(' × ');
+  document.getElementById('spacingTxt').textContent = sp ? sp + ' mm' : '—';
+  document.getElementById('metricSub').textContent = `原始掩膜 · ${sp || '—'} mm`;
+}
+function updateSelectionUI(){
+  const sel = state.selected;
+  document.getElementById('mLeft').classList.toggle('active', sel === 'left');
+  document.getElementById('mRight').classList.toggle('active', sel === 'right');
+  const tag = document.getElementById('selTag');
+  if (sel){
+    tag.style.display = 'flex';
+    tag.querySelector('i').style.background = sel === 'left' ? '#e5484d' : '#3b9bf2';
+    document.getElementById('selTagTxt').textContent = sel === 'left' ? '已高亮：左海马' : '已高亮：右海马';
+  } else tag.style.display = 'none';
+  applyHippMaterials();
+}
+
+/* ====================== 3D 场景 ====================== */
+let scene, camera, renderer, controls, group;
+const meshes = { brain:null, hipp_left:null, hipp_right:null, head:null };
+const mats = {};
+let viewCenter = new THREE.Vector3(0,0,0), viewRadius = 1, camDist = 3;
+let dragging = false, rotateResume = 0;
+let pointerDown = null;
+let raycaster = null;
+
+function initThree(){
+  const stage = document.getElementById('stage');
+  scene = new THREE.Scene();
+  renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 0);
+  stage.insertBefore(renderer.domElement, stage.firstChild);
+  renderer.domElement.addEventListener('pointerdown', onThreeDown);
+  window.addEventListener('pointerup', onThreeUp);
+  renderer.domElement.addEventListener('pointermove', () => {});
+  renderer.domElement.addEventListener('contextmenu', e => e.preventDefault());
+
+  camera = new THREE.PerspectiveCamera(36, 1, 0.01, 100);
+  controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.085;
+  controls.rotateSpeed = 0.85;
+  controls.zoomSpeed = 0.9;
+  controls.panSpeed = 0.85;
+  controls.screenSpacePanning = true;
+  controls.enablePan = true;
+  controls.autoRotate = false;
+  controls.autoRotateSpeed = 1.5;
+
+  // 专业医学可视化照明：柔和半球光 + 低镜面反射的三向光，避免塑料质感
+  scene.add(new THREE.HemisphereLight(0xe9f1ff, 0x121820, 0.52));
+  const key = new THREE.DirectionalLight(0xffffff, 0.48); key.position.set(1.2, 1.8, 2.4); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xbcd4ff, 0.20); fill.position.set(-2.0, -0.4, 1.4); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xffffff, 0.30); rim.position.set(-0.4, 1.2, -2.4); scene.add(rim);
+  const low = new THREE.DirectionalLight(0x8fa6c8, 0.10); low.position.set(0.5, -1.8, 0.5); scene.add(low);
+
+  group = new THREE.Group();
+  scene.add(group);
+  raycaster = new THREE.Raycaster();
+  if (window.ResizeObserver) new ResizeObserver(resizeRenderer).observe(stage);
+  animate();
+}
+
+function decodePart(part, q){
+  const raw = part.v, n = raw.length;
+  const arr = new Float32Array(n);
+  const inv = q ? 1 / q : 1;
+  for (let i = 0; i < n; i++) arr[i] = raw[i] * inv;
+  return arr;
+}
+function buildMesh(part, q, mat){
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(decodePart(part, q), 3));
+  geo.setIndex(part.f);
+  geo.computeVertexNormals();
+  geo.computeBoundingSphere();
+  return new THREE.Mesh(geo, mat);
+}
+function makeMaterials(){
+  mats.brain = new THREE.MeshPhongMaterial({
+    color:0xa9b1bb, specular:0x1a1d22, shininess:7, transparent:true, opacity:0.42,
+    depthWrite:false, side:THREE.FrontSide
+  });
+  mats.head = new THREE.MeshPhongMaterial({
+    color:0xe2c2a0, specular:0x211c18, shininess:6, transparent:true, opacity:0.10,
+    depthWrite:false, side:THREE.FrontSide
+  });
+  mats.hipp_left = new THREE.MeshPhongMaterial({
+    color:0xdc3238, specular:0x2a1414, shininess:14, emissive:0x1c0506, side:THREE.FrontSide
+  });
+  mats.hipp_right = new THREE.MeshPhongMaterial({
+    color:0x2a86e0, specular:0x101c2c, shininess:14, emissive:0x051426, side:THREE.FrontSide
+  });
+}
+function applyBrainAppearance(){
+  if (!mats.brain) return;
+  const op = state.brainOpacity;
+  const opaque = op >= 0.985;
+  mats.brain.transparent = !opaque;
+  mats.brain.opacity = opaque ? 1.0 : Math.max(op, 0.04);
+  // 半透明时也写入深度：只混合最外层表面，避免脑沟两侧三角面相互叠加造成“碎片/毛刺”观感
+  mats.brain.depthWrite = true;
+  mats.brain.needsUpdate = true;
+  if (meshes.brain) {
+    meshes.brain.visible = state.showBrain;
+    meshes.brain.renderOrder = opaque ? 1 : 3;
+  }
+  if (meshes.head) {
+    meshes.head.visible = state.showHead;
+    meshes.head.renderOrder = 2;
+  }
+}
+function applyHippMaterials(){
+  const sel = state.selected;
+  // 大脑半透明（<75%）时海马不参与深度遮挡，始终可见；大脑不透明时按真实遮挡关系显示
+  const seeThrough = state.showBrain && state.brainOpacity < 0.75;
+  if (mats.hipp_left){
+    mats.hipp_left.emissive.setHex(sel === 'left' ? 0x8a1418 : (sel === 'right' ? 0x120304 : 0x240708));
+    mats.hipp_left.opacity = (sel === 'right') ? 0.30 : 1.0;
+    mats.hipp_left.transparent = (sel === 'right');
+    mats.hipp_left.depthTest = !seeThrough;
+  }
+  if (mats.hipp_right){
+    mats.hipp_right.emissive.setHex(sel === 'right' ? 0x154f9a : (sel === 'left' ? 0x040b14 : 0x061a30));
+    mats.hipp_right.opacity = (sel === 'left') ? 0.30 : 1.0;
+    mats.hipp_right.transparent = (sel === 'left');
+    mats.hipp_right.depthTest = !seeThrough;
+  }
+  if (meshes.hipp_left) { meshes.hipp_left.visible = state.showLeft; meshes.hipp_left.renderOrder = 4; }
+  if (meshes.hipp_right) { meshes.hipp_right.visible = state.showRight; meshes.hipp_right.renderOrder = 4; }
+}
+
+function loadMesh(){
+  const loading = document.getElementById('loading');
+  const loadingText = document.getElementById('loadingText');
+  const badge = document.getElementById('meshBadge');
+  loading.style.display = 'flex';
+  loading.querySelector('.spinner').style.display = 'block';
+  loadingText.textContent = '正在加载三维脑组织模型…首次生成约需 15–20 秒，后续将直接读取缓存。';
+  badge.textContent = '加载中…';
+  const t0 = performance.now();
+  fetch(meshUrl).then(resp => {
+    if (!resp.ok) return resp.text().then(t => { throw new Error(t || ('HTTP ' + resp.status)); });
+    const cache = resp.headers.get('X-Mesh-Cache') || '';
+    const ms = resp.headers.get('X-Mesh-Time-Ms') || '';
+    const clen = Number(resp.headers.get('Content-Length') || 0);
+    return resp.json().then(data => ({ data, cache, ms, clen }));
+  }).then(({ data, cache, ms, clen }) => {
+    meshReady = true;
+    const elapsed = Math.round(performance.now() - t0);
+    const parts = data.parts || {}, q = data.q || 0;
+    makeMaterials();
+    if (parts.head){ meshes.head = buildMesh(parts.head, q, mats.head); group.add(meshes.head); }
+    if (parts.brain){ meshes.brain = buildMesh(parts.brain, q, mats.brain); group.add(meshes.brain); }
+    if (parts.hipp_left){ meshes.hipp_left = buildMesh(parts.hipp_left, q, mats.hipp_left); group.add(meshes.hipp_left); }
+    if (parts.hipp_right){ meshes.hipp_right = buildMesh(parts.hipp_right, q, mats.hipp_right); group.add(meshes.hipp_right); }
+    // 视点中心与半径：优先以大脑为基准
+    const ref = meshes.brain || meshes.hipp_left || meshes.hipp_right;
+    if (ref){
+      ref.geometry.computeBoundingSphere();
+      const bs = ref.geometry.boundingSphere;
+      viewCenter.copy(bs.center);
+      viewRadius = bs.radius * 1.04;
+      camDist = viewRadius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.03;
+      controls.minDistance = viewRadius * 0.55;
+      controls.maxDistance = viewRadius * 6.5;
+    }
+    applyBrainAppearance();
+    applyHippMaterials();
+    setMode(state.mode, true);
+    setCameraDirection('reset');
+    resizeRenderer();
+    loading.style.display = 'none';
+    // 徽标与说明
+    const meta = data.meta || {};
+    const gen = meta.gen_seconds != null ? `${meta.gen_seconds}s` : '';
+    badge.textContent = cache === 'hit' ? '缓存命中' : (cache === 'miss' ? `本次生成 ${gen || (elapsed + 'ms')}` : '已加载');
+    badge.className = 'tag badge ' + (cache === 'hit' ? 'ok' : '');
+    const faces = meta.parts_faces || {};
+    const bfaces = faces.brain || (parts.brain && parts.brain.f ? parts.brain.f.length / 3 : 0);
+    const lf = faces.hipp_left || 0, rf = faces.hipp_right || 0;
+    document.getElementById('meshNote').textContent = meta.surface_note ||
+      '脑表面由受试者原始 T1 影像重建，用于形态展示。';
+    const sizeMb = clen ? (clen / 1048576).toFixed(1) : '—';
+    document.getElementById('meshStats').innerHTML =
+      `<b>脑表面</b> ${Number(bfaces).toLocaleString()} 面 · <b>左海马</b> ${Number(lf).toLocaleString()} 面 · <b>右海马</b> ${Number(rf).toLocaleString()} 面<br>` +
+      `脑提取：${meta.brain_method || '—'}${meta.approx_surface ? '（近似）' : ''} · 网格文件约 ${sizeMb} MB`;
+  }).catch(err => {
+    loading.querySelector('.spinner').style.display = 'none';
+    loadingText.textContent = '三维模型生成失败：' + (err && err.message ? err.message.slice(0, 200) : err);
+    badge.textContent = '生成失败'; badge.className = 'tag badge warn';
+  });
+}
+
+function resizeRenderer(){
+  if (!renderer || !camera) return;
+  const stage = document.getElementById('stage');
+  if (!stage) return;
+  const w = Math.max(1, stage.clientWidth), h = Math.max(1, stage.clientHeight);
+  renderer.setSize(w, h, false);
+  camera.aspect = w / Math.max(1, h);
+  camera.updateProjectionMatrix();
+}
+function animate(){
+  requestAnimationFrame(animate);
+  if (!renderer || !scene || !camera) return;
+  const now = performance.now();
+  if (controls){
+    controls.autoRotate = state.autoRotate && !dragging && now > rotateResume;
+    controls.update();
+  }
+  renderer.render(scene, camera);
+}
+
+/* 视角控制 */
+function setCameraDirection(dir){
+  if (!camera || !controls) return;
+  const d = camDist;
+  const c = viewCenter;
+  let p;
+  camera.up.set(0, 1, 0);
+  if (dir === 'anterior')  p = new THREE.Vector3(c.x, c.y, c.z + d);
+  else if (dir === 'posterior') p = new THREE.Vector3(c.x, c.y, c.z - d);
+  else if (dir === 'left')  p = new THREE.Vector3(c.x + d, c.y, c.z);
+  else if (dir === 'right') p = new THREE.Vector3(c.x - d, c.y, c.z);
+  else if (dir === 'superior') {
+    // 俯视：从头顶向下观察，前侧(+Z)朝上，避免默认上方向与视线接近平行导致朝向不确定
+    camera.up.set(0, 0, 1);
+    p = new THREE.Vector3(c.x, c.y + d, c.z);
+  }
+  else { // reset：前上左斜位
+    const v = new THREE.Vector3(0.52, 0.34, 1.0).normalize().multiplyScalar(d * 0.98);
+    p = new THREE.Vector3(c.x + v.x, c.y + v.y, c.z + v.z);
+  }
+  camera.position.copy(p);
+  controls.target.copy(c);
+  controls.update();
+}
+function setMode(mode, silent){
+  const prevMode = state.mode;
+  const dir = camera.position.clone().sub(controls.target);
+  if (dir.length() < 1e-6) dir.set(0.52, 0.34, 1.0);
+  dir.normalize();
+  state.mode = mode;
+  if (mode === 'hipp'){
+    state.showBrain = false; state.showHead = false;
+    state.showLeft = true; state.showRight = true;
+    if (meshes.hipp_left && meshes.hipp_right){
+      // 视点对准双侧海马中心并适当拉近
+      const box = new THREE.Box3();
+      meshes.hipp_left.geometry.computeBoundingBox(); meshes.hipp_right.geometry.computeBoundingBox();
+      box.copy(meshes.hipp_left.geometry.boundingBox).union(meshes.hipp_right.geometry.boundingBox);
+      const cen = box.getCenter(new THREE.Vector3());
+      const sph = box.getBoundingSphere(new THREE.Sphere());
+      viewCenter.copy(cen);
+      viewRadius = Math.max(sph.radius * 1.15, 0.12);
+      camDist = viewRadius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.0;
+      controls.minDistance = viewRadius * 0.35;
+      controls.maxDistance = viewRadius * 8;
+    }
+  } else {
+    const wasHipp = prevMode === 'hipp' || !state.showBrain;
+    if (mode === 'full'){ state.showBrain = true; state.brainOpacity = 1.0; }
+    else { state.showBrain = true; state.brainOpacity = 0.42; }
+    state.showHead = false; state.showLeft = true; state.showRight = true;
+    if (wasHipp) restoreFlyBounds();
+  }
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === mode));
+  syncControlsUI();
+  applyBrainAppearance();
+  applyHippMaterials();
+  if (!silent && meshReady){
+    // 保持当前观察方向，仅按新的视点中心/距离重定位
+    camera.position.copy(viewCenter).add(dir.multiplyScalar(camDist));
+    controls.target.copy(viewCenter);
+    controls.update();
+  }
+}
+function restoreFlyBounds(){
+  if (meshes.brain){
+    meshes.brain.geometry.computeBoundingSphere();
+    const bs = meshes.brain.geometry.boundingSphere;
+    viewCenter.copy(bs.center); viewRadius = bs.radius * 1.04;
+    camDist = viewRadius / Math.sin(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.03;
+    controls.minDistance = viewRadius * 0.55; controls.maxDistance = viewRadius * 6.5;
+  }
+}
+function syncControlsUI(){
+  document.getElementById('ckBrain').checked = state.showBrain;
+  document.getElementById('ckLeft').checked = state.showLeft;
+  document.getElementById('ckRight').checked = state.showRight;
+  document.getElementById('ckHead').checked = state.showHead;
+  document.getElementById('ckOverlay').checked = state.showMask;
+  document.getElementById('ckCross').checked = state.showCross;
+  const pct = Math.round(state.brainOpacity * 100);
+  document.getElementById('brainAlpha').value = pct;
+  document.getElementById('brainAlphaVal').textContent = pct + '%';
+  document.getElementById('brainAlpha').disabled = !state.showBrain;
+}
+
+/* 3D 交互：点击海马体高亮 */
+function onThreeDown(ev){
+  if (ev.button !== 0) return;
+  dragging = true;
+  pointerDown = { x: ev.clientX, y: ev.clientY, t: performance.now() };
+  if (state.autoRotate) rotateResume = performance.now() + 600;
+}
+function onThreeUp(ev){
+  dragging = false;
+  if (state.autoRotate) rotateResume = performance.now() + 600;
+  const pd = pointerDown; pointerDown = null;
+  if (!pd || !meshReady || !renderer) return;
+  if (ev.button !== undefined && ev.button !== 0 && ev.type === 'pointerup' && ev.target !== renderer.domElement) return;
+  const dx = ev.clientX - pd.x, dy = ev.clientY - pd.y;
+  if (Math.hypot(dx, dy) > 5 || performance.now() - pd.t > 600) return;
+  if (ev.target !== renderer.domElement) return;
+  const rect = renderer.domElement.getBoundingClientRect();
+  const nx = ((ev.clientX - rect.left) / rect.width) * 2 - 1;
+  const ny = -((ev.clientY - rect.top) / rect.height) * 2 + 1;
+  raycaster.setFromCamera(new THREE.Vector2(nx, ny), camera);
+  const cands = [];
+  if (meshes.hipp_left && meshes.hipp_left.visible) cands.push(meshes.hipp_left);
+  if (meshes.hipp_right && meshes.hipp_right.visible) cands.push(meshes.hipp_right);
+  const hits = raycaster.intersectObjects(cands, false);
+  if (hits.length){
+    const side = hits[0].object === meshes.hipp_left ? 'left' : 'right';
+    selectSide(state.selected === side ? null : side);
+  } else {
+    selectSide(null);
+  }
+}
+function selectSide(side){
+  state.selected = side;
+  if (side){
+    // 高亮时确保对应海马可见，并让大脑足够透明；三视图联动到该侧海马
+    if (side === 'left') state.showLeft = true; else state.showRight = true;
+    const sf = state.sideFocus && state.sideFocus[side];
+    if (sf && infoLoaded) setVoxel(sf[0], sf[1], sf[2]);
+    if (state.showBrain && state.brainOpacity > 0.55){
+      state.brainOpacity = 0.24;
+      applyBrainAppearance();
+    }
+    if (state.mode === 'full'){
+      state.mode = 'semi';
+      document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', false));
+      restoreFlyBounds();
+    }
+  }
+  syncControlsUI();
+  updateSelectionUI();
+}
+
+/* ====================== 控件绑定 ====================== */
+function bindControls(){
+  document.querySelectorAll('#modeSeg button').forEach(b => {
+    b.addEventListener('click', () => {
+      if (b.dataset.mode === 'hipp' && !meshReady) return;
+      setMode(b.dataset.mode);
+    });
+  });
+  document.getElementById('rotBtn').addEventListener('click', e => {
+    state.autoRotate = !state.autoRotate;
+    e.currentTarget.classList.toggle('on', state.autoRotate);
+    e.currentTarget.textContent = state.autoRotate ? '停止旋转' : '自动旋转';
+  });
+  document.getElementById('fsBtn').addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement) { (el.requestFullscreen || el.webkitRequestFullscreen || function(){}).call(el); }
+    else { (document.exitFullscreen || document.webkitExitFullscreen || function(){}).call(document); }
+  });
+  document.querySelectorAll('#viewBtns button').forEach(b => {
+    b.addEventListener('click', () => {
+      if (!meshReady) return;
+      if (state.mode === 'hipp' && b.dataset.view === 'reset') restoreFlyBounds();
+      setCameraDirection(b.dataset.view);
+    });
+  });
+  document.getElementById('brainAlpha').addEventListener('input', e => {
+    state.brainOpacity = Math.max(0, Math.min(1, (+e.target.value) / 100));
+    document.getElementById('brainAlphaVal').textContent = e.target.value + '%';
+    if (state.brainOpacity > 0.001 && !state.showBrain){
+      state.showBrain = true; document.getElementById('ckBrain').checked = true;
+    }
+    applyBrainAppearance();
+    applyHippMaterials();
+    markCustomMode();
+  });
+  document.getElementById('maskAlpha').addEventListener('input', e => {
+    state.maskOpacity = Math.max(0, Math.min(1, (+e.target.value) / 100));
+    document.getElementById('maskAlphaVal').textContent = e.target.value + '%';
+    drawAllPlanes();
+  });
+  document.getElementById('ckBrain').addEventListener('change', e => {
+    state.showBrain = e.target.checked;
+    document.getElementById('brainAlpha').disabled = !state.showBrain;
+    applyBrainAppearance(); applyHippMaterials(); markCustomMode();
+  });
+  document.getElementById('ckLeft').addEventListener('change', e => {
+    state.showLeft = e.target.checked;
+    if (!state.showLeft && state.selected === 'left') state.selected = null;
+    applyHippMaterials(); updateSelectionUI(); markCustomMode();
+  });
+  document.getElementById('ckRight').addEventListener('change', e => {
+    state.showRight = e.target.checked;
+    if (!state.showRight && state.selected === 'right') state.selected = null;
+    applyHippMaterials(); updateSelectionUI(); markCustomMode();
+  });
+  document.getElementById('ckHead').addEventListener('change', e => { state.showHead = e.target.checked; applyBrainAppearance(); });
+  document.getElementById('ckOverlay').addEventListener('change', e => { state.showMask = e.target.checked; drawAllPlanes(); });
+  document.getElementById('ckCross').addEventListener('change', e => { state.showCross = e.target.checked; drawAllPlanes(); });
+  document.querySelectorAll('.metric').forEach(el => {
+    el.addEventListener('click', () => {
+      const side = el.dataset.side;
+      selectSide(state.selected === side ? null : side);
+    });
+  });
+}
+function markCustomMode(){
+  // 手动调整透明度/显隐后取消模式按钮高亮（除非仍匹配某预设）
+  const op = state.brainOpacity;
+  let match = null;
+  if (state.showBrain && op >= 0.985 && state.showLeft && state.showRight) match = 'full';
+  else if (state.showBrain && Math.abs(op - 0.42) < 0.011 && state.showLeft && state.showRight) match = 'semi';
+  else if (!state.showBrain) match = 'hipp';
+  state.mode = match || 'custom';
+  document.querySelectorAll('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.mode === match));
+}
+
+/* ====================== 初始化 ====================== */
+function applyInfo(){
+  const p = infoLoaded && state._planes ? state._planes : null;
+  // 方向标签
+  document.querySelectorAll('.view[data-plane]').forEach(el => {
+    const plane = el.dataset.plane;
+    const labels = (p && p[plane] && p[plane].labels) || null;
+    if (labels){
+      el.querySelectorAll('.dir').forEach(d => { d.textContent = labels[d.dataset.dir] || d.textContent; });
+    }
+    const v = views[plane];
+    v.range.min = 0; v.range.max = maxIdx(plane);
+    v.range.value = state.idx[plane];
+    v.idxEl.textContent = `${CN[plane].slice(0,2)} #${state.idx[plane]}`;
+    v.step.textContent = `${state.idx[plane]} / ${maxIdx(plane)}`;
+  });
+}
+function init(){
+  setupViews();
+  bindControls();
+  if (!meshUrl){ document.getElementById('loadingText').textContent = '缺少模型地址参数'; return; }
+  initThree();
+  if (!caseId){
+    // 无病例号：仍加载网格，但切片/指标不可用
+    document.getElementById('loadingText').textContent = '缺少病例编号，仅显示三维模型…';
+    loadMesh();
+    return;
+  }
+  fetch(`/api/cases/${caseId}/viewer`).then(r => r.json()).then(info => {
+    state.shape = info.shape || [256,256,256];
+    state.focus = info.focus || [128,128,128];
+    state._planes = info.planes || null;
+    infoLoaded = true;
+    state.sideFocus = info.side_focus || null;
+    state.idx = { sagittal: clampIdx('sagittal', state.focus[0]),
+                  coronal: clampIdx('coronal', state.focus[1]),
+                  axial: clampIdx('axial', state.focus[2]) };
+    applyInfo();
+    renderMetrics(info.metrics);
+    camera.fov = 36;
+    setCameraDirection('reset');
+    window.addEventListener('resize', () => setTimeout(drawAllPlanes, 60));
+    ['sagittal','coronal','axial'].forEach(p => requestSlice(p, state.idx[p], true));
+    // 缩放后重新计算画布
+    setTimeout(() => { resizeRenderer(); drawAllPlanes(); }, 80);
+  }).catch(err => {
+    infoLoaded = false;
+    window.__viewerInfoError = String((err && err.stack) || err);
+  });
+  loadMesh();
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+else init();
+// 调试/自动化测试接口（只读状态与页面已有控制函数，不影响交互）
+window.__hipsegViewer = {
+  state, meshes, mats, views,
+  setMode: (m) => setMode(m),
+  setCameraDirection: (d) => setCameraDirection(d),
+  selectSide: (s) => selectSide(s),
+  requestSlice: (p, i) => requestSlice(p, i),
+  drawAllPlanes: () => drawAllPlanes(),
+  get ready(){ return meshReady && infoLoaded; },
+  get camera(){ return camera; },
+  get controls(){ return controls; },
+  get viewCenter(){ return viewCenter; },
+  get viewRadius(){ return viewRadius; }
+};
+})();
+</script>
+</body>
+</html>

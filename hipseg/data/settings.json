@@ -1,0 +1,12 @@
+{
+  "username": "admin",
+  "password": "123456",
+  "port": 8765,
+  "llm": {
+    "enabled": false,
+    "base_url": "https://api.deepseek.com/v1",
+    "api_key": "",
+    "model": "deepseek-chat",
+    "timeout": 45
+  }
+}

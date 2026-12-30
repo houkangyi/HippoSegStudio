@@ -1,0 +1,57 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# 构建与打包产物
+build/
+dist/
+*.spec.bak
+packaging/payload/
+packaging/payload.zip
+packaging/release/
+packaging/output/
+*.log
+
+# 模型权重（体积大，不纳入代码仓库）
+hipseg/weights/
+*.pth
+*.pt
+*.onnx
+
+# 运行数据与受试者影像（含隐私，禁止上传）
+hipseg/data/uploads/
+hipseg/data/results/
+hipseg/data/cache/
+hipseg/data/reports/
+hipseg/data/hipseg.db
+user_data/
+*.nii
+*.nii.gz
+*.db
+
+# 测试生成的图片、报告与大数据文件
+tests/adni_candidates/
+tests/audit_preview/
+tests/audit_shots/
+tests/mdd_diag/
+tests/vis_dev/
+tests/install_test*/
+tests/dev_data/
+tests/*.png
+tests/*.jpg
+tests/*.pdf
+tests/*.json
+tests/*.nii.gz
+tests/*.npz
+tests/*.npy
+tests/*.html
+
+# 工作环境与编辑器
+.workbuddy/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

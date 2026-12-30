@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HippoSeg Studio · 海马体分割与形态量化分析系统</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="login">
+  <div class="login-card">
+    <div class="logo"><div class="mark">🧠</div></div>
+    <h1>海马体分割与形态量化分析系统</h1>
+    <p class="sub">HippoSeg Studio · 抑郁症脑影像研究辅助工具</p>
+    <div class="field"><label>用户名</label><input id="loginUser" value="admin" autocomplete="username"></div>
+    <div class="field"><label>密码</label><input id="loginPass" type="password" value="123456" autocomplete="current-password"></div>
+    <button class="btn btn-primary btn-lg" onclick="doLogin()">登 录</button>
+    <p class="hint">默认账号 admin / 123456（可在设置中修改）</p>
+  </div>
+</div>
+
+<!-- 主界面 -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="brand"><h1><span class="mark">🧠</span> HippoSeg</h1><p>HIPPOCAMPUS ANALYSIS</p></div>
+    <div class="nav-item active" data-page="upload"><span class="ico">⬆️</span> 数据上传</div>
+    <div class="nav-item" data-page="manage"><span class="ico">🗂️</span> 数据管理</div>
+    <div class="nav-item" data-page="segment"><span class="ico">⚙️</span> 海马体分割</div>
+    <div class="nav-item" data-page="result"><span class="ico">🔬</span> 结果可视化</div>
+    <div class="nav-item" data-page="analysis"><span class="ico">📊</span> 形态量化分析</div>
+    <div class="nav-item" data-page="ask"><span class="ico">💬</span> 抑郁智问</div>
+    <div class="nav-item" data-page="settings"><span class="ico">🔧</span> 系统设置</div>
+    <div class="foot">v1.4 · BEA-UNet 分割与三维脑影像辅助分析</div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">数据上传</h2>
+      <div class="user"><span class="avatar" id="avatar">A</span><span id="userLabel">admin</span>
+        <button class="btn btn-ghost btn-sm" onclick="doLogout()">退出</button></div>
+    </div>
+
+    <!-- 上传页 -->
+    <section class="page active" id="page-upload">
+      <div class="grid grid-4" id="statCards"></div>
+      <div class="card" style="margin-top:18px">
+        <h3>上传脑影像数据</h3>
+        <div class="drop" id="drop">
+          <div class="big">📁</div>
+          <p><b>点击选择文件</b> 或将文件拖拽到此处</p>
+          <p>二维：PNG / JPG / TIFF 切片　·　三维：NIfTI (.nii / .nii.gz) / NPZ 体数据</p>
+          <input type="file" id="fileInput" hidden accept=".png,.jpg,.jpeg,.tif,.tiff,.bmp,.nii,.nii.gz,.npz">
+        </div>
+        <div class="preview-box" id="previewBox" style="display:none">
+          <img id="previewImg"><div><b id="previewName"></b><p id="previewMeta" style="color:var(--muted);font-size:12px"></p></div>
+        </div>
+        <div class="upload-form">
+          <div class="field"><label>受试者编号（可选）</label><input id="upSubject" placeholder="如 sub-719225"></div>
+          <div class="field"><label>备注（可选）</label><input id="upNote" placeholder="如 MDD / 基线"></div>
+          <div class="field" style="grid-column:1/-1"><label>数据模态</label>
+            <select id="upKind"><option value="auto">自动识别（推荐）</option><option value="2D">二维切片</option><option value="3D">三维体数据</option></select>
+          </div>
+        </div>
+        <div class="actions"><button class="btn btn-primary" onclick="doUpload()">确认上传</button>
+          <button class="btn btn-ghost" onclick="clearUpload()">重置</button></div>
+      </div>
+      <div class="card">
+        <h3>说明</h3>
+        <p style="color:var(--muted);line-height:1.9">
+        1. 上传后的数据出现在「数据管理」与「海马体分割」的<span style="color:var(--muted)">未分割列表</span>中。<br>
+        2. 二维冠状位切片：系统按训练数据域自动匹配模型（默认“自动匹配训练域”）——小视野固定 ROI 的 MDD2 切片使用论文最终模型 BEA-UNet（2.5D，160×160）；较大视野的 MDD 切片使用 BEA-UNet v5（2.5D，256×256）；ADNI 切片使用 Attention U-Net 左右专用双侧模型（256×256，右侧网络独立微调）。也可在「海马体分割」页手动指定模型。<br>
+        3. 三维 NIfTI 按训练时的固定 ROI [39:167, 66:194, 95:223] 裁剪至 128³ 后推理，结果导出为原网格 NIfTI；三维查看器基于受试者原始 T1 重建近似脑组织表面与左右海马独立网格（首次生成后缓存），并提供方位标注的三视图十字联动与量化指标联动。<br>
+        4. 所有数据仅保存在本机，不上传云端。</p>
+      </div>
+    </section>
+
+    <!-- 数据管理 -->
+    <section class="page" id="page-manage">
+      <div class="card">
+        <h3>影像数据管理</h3>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <select id="filterKind" onchange="loadManage()" class="btn btn-ghost"><option value="">全部模态</option><option value="2D">二维</option><option value="3D">三维</option></select>
+          <button class="btn btn-ghost btn-sm" onclick="loadManage()">刷新</button>
+        </div>
+        <table><thead><tr><th>ID</th><th>文件名</th><th>模态</th><th>状态</th><th>受试者</th><th>上传时间</th><th>操作</th></tr></thead>
+          <tbody id="manageBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 分割 -->
+    <section class="page" id="page-segment">
+      <div class="card">
+        <h3>自动分割队列</h3>
+        <div class="tabs" id="segTabs">
+          <div class="tab active" data-status="unsegmented" onclick="switchSegTab(this)">未分割列表</div>
+          <div class="tab" data-status="segmenting" onclick="switchSegTab(this)">分割中列表</div>
+          <div class="tab" data-status="segmented" onclick="switchSegTab(this)">已分割列表</div>
+          <div class="tab" data-status="error" onclick="switchSegTab(this)">异常列表</div>
+        </div>
+        <div style="display:flex;gap:12px;align-items:center;margin-bottom:14px;flex-wrap:wrap">
+          <select id="segModel" class="btn btn-ghost" style="min-width:260px"></select>
+          <span style="color:var(--muted);font-size:12px">使用已训练模型直接推理（固定阈值 0.5）</span>
+          <button class="btn btn-primary" id="runSegBtn" onclick="runSegmentation()">▶ 自动分割</button>
+          <button class="btn btn-ghost btn-sm" onclick="loadSegList()">刷新</button>
+        </div>
+        <table><thead><tr><th style="width:36px"><input type="checkbox" id="checkAll" onchange="toggleAll(this)"></th>
+          <th>ID</th><th>文件名</th><th>模态</th><th>状态</th><th>进度</th><th>模型</th><th>操作</th></tr></thead>
+          <tbody id="segBody"></tbody></table>
+      </div>
+    </section>
+
+    <!-- 结果可视化 -->
+    <section class="page" id="page-result">
+      <div class="card">
+        <h3>分割结果可视化</h3>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <select id="resultCase" class="btn btn-ghost" style="min-width:280px" onchange="loadResult()"></select>
+          <button class="btn btn-ghost btn-sm" onclick="loadResultCaseList()">刷新列表</button>
+        </div>
+        <div id="resultContent"><div class="empty">请选择一条已分割的数据查看结果</div></div>
+      </div>
+    </section>
+
+    <!-- 形态分析 -->
+    <section class="page" id="page-analysis">
+      <div class="card">
+        <h3>形态量化分析</h3>
+        <div style="display:flex;gap:10px;margin-bottom:14px">
+          <select id="analysisCase" class="btn btn-ghost" style="min-width:280px" onchange="loadAnalysis()"></select>
+          <button class="btn btn-ghost btn-sm" onclick="loadResultCaseList()">刷新列表</button>
+        </div>
+        <div id="analysisContent"><div class="empty">请选择一条已分割的数据查看形态指标</div></div>
+      </div>
+    </section>
+
+    <!-- 抑郁脑影像智能问答 -->
+    <section class="page" id="page-ask">
+      <div class="card" style="padding-bottom:16px">
+        <h3>抑郁脑影像智能问答 <span style="font-size:11px;font-weight:normal;color:var(--teal);background:var(--teal-light);padding:2px 8px;border-radius:10px">定制领域模型</span></h3>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <select id="askCase" class="btn btn-ghost" style="min-width:280px" onchange="loadAskCase()"></select>
+          <button class="btn btn-ghost btn-sm" onclick="loadAskCaseList()">刷新列表</button>
+          <button class="btn btn-ghost btn-sm" onclick="clearAskChat()">清空对话</button>
+          <span id="askModeBadge" class="badge" style="margin-left:auto">推理模式：加载中…</span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7">
+          选择一条已完成分割的数据，系统会结合该病例实际的分割结果、左右体积/面积、参考范围 z 分与不对称指数回答问题。
+        </p>
+      </div>
+
+      <div class="card">
+        <div id="askBrief" class="ask-brief"><div class="empty">请选择一条已分割的数据开始提问</div></div>
+        <div id="askMessages" class="chat-box"></div>
+        <div id="askSuggest" class="ask-suggest"></div>
+        <div class="ask-input-row">
+          <textarea id="askInput" rows="2" placeholder="例如：这个患者两侧海马体萎缩程度如何？（Enter 发送，Shift+Enter 换行）"></textarea>
+          <button id="askSend" class="btn btn-primary" onclick="askSend()">发送</button>
+        </div>
+        <p style="font-size:11px;color:var(--muted);margin-top:8px">
+          回答由本机领域模型基于该病例分割指标生成（可选接入外部大模型 API）；仅供科研辅助参考，不作为临床诊断依据。
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>领域模型设置</h3>
+        <div class="field" style="max-width:420px">
+          <label>推理方式</label>
+          <select id="llmEnabled">
+            <option value="0">本地抑郁脑影像领域模型（默认，离线可用）</option>
+            <option value="1">外部大模型 API（OpenAI 兼容接口，联网）</option>
+          </select>
+        </div>
+        <div id="llmFields" class="ask-llm-grid">
+          <div class="field"><label>接口地址 Base URL</label><input id="llmBase" placeholder="https://api.deepseek.com/v1"></div>
+          <div class="field"><label>模型名称</label><input id="llmModel" placeholder="deepseek-chat / qwen-plus / 本地模型名"></div>
+          <div class="field"><label>API Key（仅保存在本机 settings.json）</label><input id="llmKey" type="password" placeholder="留空表示保持原有密钥不变"></div>
+        </div>
+        <div class="actions" style="align-items:center">
+          <button class="btn btn-primary" onclick="saveLlmConfig()">保存设置</button>
+          <button class="btn btn-ghost" onclick="testLlmConfig()">测试连接</button>
+          <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px"><input type="checkbox" id="llmClearKey"> 清除已保存密钥</label>
+          <span id="llmTestMsg" style="font-size:12px;color:var(--muted)"></span>
+        </div>
+        <p style="font-size:12px;color:var(--muted);line-height:1.8;margin-top:10px">
+          本地模式无需联网：内置抑郁障碍海马影像领域推理规则（参考范围、z 分、萎缩分级、不对称性与分割可信度），直接读取本系统分割指标。<br>
+          外部模式兼容 OpenAI Chat Completions 协议，可填 DeepSeek、通义千问、智谱或本地 Ollama/vLLM（如 <code>http://127.0.0.1:11434/v1</code>）；调用失败会自动回退本地模型。
+        </p>
+      </div>
+    </section>
+
+    <!-- 设置 -->
+    <section class="page" id="page-settings">
+      <div class="card" style="max-width:520px">
+        <h3>修改登录密码</h3>
+        <div class="field"><label>原密码</label><input type="password" id="oldPass"></div>
+        <div class="field"><label>新密码</label><input type="password" id="newPass"></div>
+        <button class="btn btn-primary" onclick="changePwd()">保存</button>
+      </div>
+      <div class="card" style="max-width:520px">
+        <h3>系统信息</h3>
+        <p style="color:var(--muted);line-height:2">
+        系统名称：HippoSeg Studio v1.4<br>
+        二维模型：自动匹配训练域（MDD2 → BEA-UNet 最终版；MDD → BEA-UNet v5；ADNI → Attention U-Net 双侧模型）<br>
+        三维模型：3D RAB-UNet（残差注意力 + 扩张卷积）<br>
+        三维重建：deepbet 全脑提取 + T1 组织阈值近似皮层表面（Marching Cubes）<br>
+        智能问答：本地抑郁脑影像领域模型 / 可选外部大模型 API<br>
+        运行环境：本地 CPU / GPU 自动检测<br>
+        数据目录：程序同级 user_data 文件夹</p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="modal" onclick="if(event.target===this)closeModal()"><div class="box"><img id="modalImg"></div></div>
+<div id="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>

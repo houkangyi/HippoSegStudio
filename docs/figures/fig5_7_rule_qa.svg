@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="922" viewBox="0 0 1420 922" font-family="'Microsoft YaHei','SimHei',sans-serif">
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L9,5 L0,9.2 z" fill="#5F6B7A"/></marker>
+<marker id="arrD" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse"><path d="M0,0.8 L9,5 L0,9.2 z" fill="#8A94A6"/></marker>
+</defs>
+<rect width="1420" height="922" fill="#FFFFFF"/>
+<rect x="240" y="28" width="440" height="58" rx="12" fill="#EAF1FA" stroke="#9DB9DA" stroke-width="1.6"/>
+<text x="460.0" y="63.5" font-size="20" fill="#1F4E79" font-weight="bold" text-anchor="middle">用户提问 + 历史对话</text>
+<line x1="460" y1="86" x2="460" y2="110" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="225" y="112" width="470" height="66" rx="12" fill="#EAF1FA" stroke="#9DB9DA" stroke-width="1.6"/>
+<text x="460.0" y="140.5" font-size="19.5" fill="#1F4E79" font-weight="bold" text-anchor="middle">意图识别</text>
+<text x="460.0" y="165.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">结合用户问题与历史对话，判定分析任务类型</text>
+<line x1="460" y1="178" x2="460" y2="204" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="110" y="206" width="700" height="100" rx="12" fill="#F7F9FC" stroke="#B7C4D6" stroke-width="1.4"/>
+<text x="460" y="235" font-size="17.5" fill="#1F4E79" font-weight="bold" text-anchor="middle">分析任务</text>
+<rect x="130.0" y="250" width="156" height="38" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.3"/>
+<text x="208.0" y="275" font-size="15.5" fill="#1F2937" font-weight="bold" text-anchor="middle">体积差异分析</text>
+<rect x="298.0" y="250" width="156" height="38" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.3"/>
+<text x="376.0" y="275" font-size="15.5" fill="#1F2937" font-weight="bold" text-anchor="middle">形态特征解释</text>
+<rect x="466.0" y="250" width="156" height="38" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.3"/>
+<text x="544.0" y="275" font-size="15.5" fill="#1F2937" font-weight="bold" text-anchor="middle">分割结果评价</text>
+<rect x="634.0" y="250" width="156" height="38" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.3"/>
+<text x="712.0" y="275" font-size="15.5" fill="#1F2937" font-weight="bold" text-anchor="middle">综合影像分析</text>
+<line x1="460" y1="306" x2="460" y2="334" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="160" y="336" width="600" height="88" rx="12" fill="#F7F9FC" stroke="#B7C4D6" stroke-width="1.6"/>
+<text x="460.0" y="364.5" font-size="19.5" fill="#1F2937" font-weight="bold" text-anchor="middle">读取当前影像的结构化量化信息</text>
+<text x="460.0" y="389.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">3D：体积 · 左右体积比 · 不对称指数</text>
+<text x="460.0" y="411.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">2D：面积 · 轮廓 · 双侧面积差异（来自分割结果）</text>
+<line x1="460" y1="424" x2="460" y2="454" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="160" y="456" width="600" height="96" rx="12" fill="#E8F5F4" stroke="#7FB8B4" stroke-width="1.6"/>
+<text x="460.0" y="488.5" font-size="19.5" fill="#155E5C" font-weight="bold" text-anchor="middle">领域规则约束下的初步分析</text>
+<text x="460.0" y="513.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">按分析任务匹配领域规则，进行确定性计算与分级</text>
+<text x="460.0" y="535.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">形成指标事实与初步结论，作为大模型生成的事实依据</text>
+<rect x="860" y="336" width="490" height="194" rx="12" fill="#F5FBFA" stroke="#86BDBA" stroke-width="1.6" stroke-dasharray="7 5"/>
+<text x="1105.0" y="370" font-size="17.5" fill="#155E5C" font-weight="bold" text-anchor="middle">领域规则库（面向海马体形态量化）</text>
+<line x1="882" y1="384" x2="1328" y2="384" stroke="#86BDBA" stroke-width="1.2" stroke-dasharray="4 4"/>
+<circle cx="886" cy="403" r="2.6" fill="#E8F5F4"/>
+<text x="898" y="408" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="start">3D：z = (V − μ) / σ（μ、σ 为参考体积均值与标准差）</text>
+<circle cx="886" cy="428" r="2.6" fill="#E8F5F4"/>
+<text x="898" y="433" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="start">z &lt; 0 表示该侧体积低于参考均值，|z| 反映偏离程度</text>
+<circle cx="886" cy="453" r="2.6" fill="#E8F5F4"/>
+<text x="898" y="458" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="start">结合左右体积比与不对称指数辅助解释双侧差异</text>
+<circle cx="886" cy="478" r="2.6" fill="#E8F5F4"/>
+<text x="898" y="483" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="start">2D：围绕切片面积、轮廓及双侧面积差异展开分析</text>
+<circle cx="886" cy="503" r="2.6" fill="#E8F5F4"/>
+<text x="898" y="508" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="start">限制由局部切片信息推断整体体积与萎缩程度</text>
+<line x1="856" y1="504" x2="764" y2="504" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<text x="810" y="494" font-size="12.5" fill="#155E5C" font-weight="normal" text-anchor="middle">规则匹配</text>
+<line x1="460" y1="552" x2="460" y2="582" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="160" y="584" width="600" height="104" rx="12" fill="#FBEFE2" stroke="#DCB58C" stroke-width="1.6"/>
+<text x="460.0" y="620.5" font-size="19.5" fill="#94561A" font-weight="bold" text-anchor="middle">外部大语言模型生成（可选）</text>
+<text x="460.0" y="645.5" font-size="13.6" fill="#6A4A24" font-weight="normal" text-anchor="middle">输入：系统提示词 + 用户问题 + 结构化量化信息 + 初步分析结果</text>
+<text x="460.0" y="667.5" font-size="13.6" fill="#6A4A24" font-weight="normal" text-anchor="middle">仅启用并配置后调用 · 输出须与指标及初步分析一致</text>
+<line x1="460" y1="688" x2="460" y2="714" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="160" y="716" width="600" height="74" rx="12" fill="#FBEFE2" stroke="#DCB58C" stroke-width="1.6"/>
+<text x="460.0" y="748.5" font-size="19.5" fill="#94561A" font-weight="bold" text-anchor="middle">自然语言回答</text>
+<text x="460.0" y="773.5" font-size="13.4" fill="#6A4A24" font-weight="normal" text-anchor="middle">结合初步分析与指标事实，生成流畅、可解释的回复</text>
+<line x1="460" y1="790" x2="460" y2="818" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<rect x="160" y="820" width="600" height="70" rx="12" fill="#E8F3E6" stroke="#A9CBA4" stroke-width="1.6"/>
+<text x="460.0" y="850.5" font-size="19.5" fill="#2F6B3C" font-weight="bold" text-anchor="middle">返回最终回答（问答界面展示）</text>
+<text x="460.0" y="875.5" font-size="13.4" fill="#3F5645" font-weight="normal" text-anchor="middle">标注指标依据与分析来源，供研究者参考</text>
+<line x1="760" y1="636" x2="856" y2="636" stroke="#5F6B7A" stroke-width="2.1" marker-end="url(#arr)"/>
+<text x="808" y="626" font-size="12.5" fill="#5A6674" font-weight="normal" text-anchor="middle">未启用或失败</text>
+<rect x="860" y="584" width="490" height="132" rx="12" fill="#F4F6F8" stroke="#9AA6B5" stroke-width="1.6"/>
+<text x="1105.0" y="634.5" font-size="17.5" fill="#3A4250" font-weight="bold" text-anchor="middle">返回本地领域规则生成的分析结果</text>
+<text x="1105.0" y="659.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">外部大模型未配置、未启用或调用失败时</text>
+<text x="1105.0" y="681.5" font-size="13.6" fill="#44505F" font-weight="normal" text-anchor="middle">直接采用确定性规则推理结果（回退路径，不依赖网络）</text>
+<polyline points="1105,716 1105,855 766,855" fill="none" stroke="#8A94A6" stroke-width="2.0" stroke-dasharray="7 5" marker-end="url(#arrD)"/>
+</svg>

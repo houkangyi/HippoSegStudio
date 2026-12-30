@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="738" viewBox="0 0 1500 738" font-family="'Microsoft YaHei','SimHei','Noto Sans CJK SC',sans-serif">
+<defs>
+<filter id="chipShadow" x="-4%" y="-12%" width="108%" height="132%"><feDropShadow dx="0" dy="1.6" stdDeviation="2" flood-color="#1F2937" flood-opacity="0.10"/></filter>
+<marker id="arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto"><path d="M0,1 L9,5 L0,9 z" fill="#6B7685"/></marker>
+</defs>
+<rect width="1500" height="738" fill="#FFFFFF"/>
+<rect x="60" y="44" width="1380" height="128" rx="14" fill="#E8F0FA"/>
+<text x="750.0" y="84" font-size="25" font-weight="bold" fill="#1F4E79" text-anchor="middle" letter-spacing="2">用户交互层</text>
+<rect x="104.0" y="102" width="244.0" height="50" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="226.0" y="134.0" font-size="19" fill="#1F2937" text-anchor="middle">数据管理</text>
+<rect x="366.0" y="102" width="244.0" height="50" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="488.0" y="134.0" font-size="19" fill="#1F2937" text-anchor="middle">海马体分割</text>
+<rect x="628.0" y="102" width="244.0" height="50" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="750.0" y="134.0" font-size="19" fill="#1F2937" text-anchor="middle">结果可视化</text>
+<rect x="890.0" y="102" width="244.0" height="50" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="1012.0" y="134.0" font-size="19" fill="#1F2937" text-anchor="middle">形态量化</text>
+<rect x="1152.0" y="102" width="244.0" height="50" rx="8" fill="#FFFFFF" stroke="#9DB9DA" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="1274.0" y="134.0" font-size="19" fill="#1F2937" text-anchor="middle">智能问答</text>
+<line x1="750.0" y1="179" x2="750.0" y2="211" stroke="#6B7685" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="60" y="218" width="1380" height="128" rx="14" fill="#F1F2F4"/>
+<text x="750.0" y="258" font-size="25" font-weight="bold" fill="#3A4250" text-anchor="middle" letter-spacing="2">业务服务层</text>
+<rect x="104.0" y="276" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#B9BEC6" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="258.8" y="308.0" font-size="19" fill="#1F2937" text-anchor="middle">影像管理</text>
+<rect x="431.5" y="276" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#B9BEC6" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="586.2" y="308.0" font-size="19" fill="#1F2937" text-anchor="middle">任务调度</text>
+<rect x="759.0" y="276" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#B9BEC6" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="913.8" y="308.0" font-size="19" fill="#1F2937" text-anchor="middle">模型调用</text>
+<rect x="1086.5" y="276" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#B9BEC6" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="1241.2" y="308.0" font-size="19" fill="#1F2937" text-anchor="middle">结果管理</text>
+<line x1="750.0" y1="353" x2="750.0" y2="385" stroke="#6B7685" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="60" y="392" width="1380" height="128" rx="14" fill="#FBEFE2"/>
+<text x="750.0" y="432" font-size="25" font-weight="bold" fill="#94561A" text-anchor="middle" letter-spacing="2">算法分析层</text>
+<rect x="104.0" y="450" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#DCB58C" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="258.8" y="482.0" font-size="19" fill="#1F2937" text-anchor="middle">二维/三维分割</text>
+<rect x="431.5" y="450" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#DCB58C" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="586.2" y="482.0" font-size="19" fill="#1F2937" text-anchor="middle">三维表面重建</text>
+<rect x="759.0" y="450" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#DCB58C" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="913.8" y="482.0" font-size="19" fill="#1F2937" text-anchor="middle">形态量化</text>
+<rect x="1086.5" y="450" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#DCB58C" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="1241.2" y="482.0" font-size="19" fill="#1F2937" text-anchor="middle">智能辅助分析</text>
+<line x1="750.0" y1="527" x2="750.0" y2="559" stroke="#6B7685" stroke-width="2.4" marker-end="url(#arrow)"/>
+<rect x="60" y="566" width="1380" height="128" rx="14" fill="#E8F3E6"/>
+<text x="750.0" y="606" font-size="25" font-weight="bold" fill="#2F6B3C" text-anchor="middle" letter-spacing="2">数据存储层</text>
+<rect x="104.0" y="624" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#A9CBA4" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="258.8" y="656.0" font-size="19" fill="#1F2937" text-anchor="middle">MRI 影像</text>
+<rect x="431.5" y="624" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#A9CBA4" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="586.2" y="656.0" font-size="19" fill="#1F2937" text-anchor="middle">分割掩膜</text>
+<rect x="759.0" y="624" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#A9CBA4" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="913.8" y="656.0" font-size="19" fill="#1F2937" text-anchor="middle">量化指标</text>
+<rect x="1086.5" y="624" width="309.5" height="50" rx="8" fill="#FFFFFF" stroke="#A9CBA4" stroke-width="1.2" filter="url(#chipShadow)"/>
+<text x="1241.2" y="656.0" font-size="19" fill="#1F2937" text-anchor="middle">分析报告</text>
+</svg>
